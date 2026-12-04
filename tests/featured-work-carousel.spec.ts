@@ -177,3 +177,20 @@ test("Works 一覧では、lg より狭い幅で注目作品がカルーセル�
     }),
   ).toBeAttached();
 });
+
+test("トップでは、sm より狭い幅で注目作品がカルーセルになる", async ({
+  page,
+}) => {
+  await page.setViewportSize(narrow);
+  await page.goto("/");
+  const works = page.getByRole("region", { name: "WORKS" });
+  await expect(
+    works.getByRole("group", { name: "注目作品", exact: true }),
+  ).toHaveAttribute("aria-roledescription", "カルーセル");
+  await expect(
+    works.getByRole("button", {
+      name: "次の注目作品を表示",
+      includeHidden: true,
+    }),
+  ).toBeAttached();
+});

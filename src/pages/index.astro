@@ -10,6 +10,7 @@ import avatarImage from "../assets/img/avatar.webp";
 import { compareNotesByPublishedAt } from "../components/notes/note";
 import NoteListItem from "../components/notes/NoteListItem.astro";
 import { getFeaturedWorks } from "../components/works/featured-works";
+import FeaturedWorkCarousel from "../components/works/FeaturedWorkCarousel.astro";
 import HomeWorkCard from "../components/works/HomeWorkCard.astro";
 import { socialLinks } from "../data/site";
 import Layout from "../layouts/Layout.astro";
@@ -83,43 +84,13 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
             <a href="/works/">VIEW ALL WORKS</a>
           </div>
 
-          <div
-            class="home-works-viewport"
-            data-home-works-carousel
-            role="region"
-            aria-roledescription="カルーセル"
-            aria-label="注目作品"
-            tabindex="0"
+          <FeaturedWorkCarousel
+            works={featuredWorks}
+            carouselBelow="sm"
+            class="home-work-list"
           >
-            <div class="home-work-list">
-              {
-                featuredWorks.map((work, index) => (
-                  <HomeWorkCard
-                    work={work}
-                    slideIndex={index}
-                    slideCount={featuredWorks.length}
-                  />
-                ))
-              }
-            </div>
-          </div>
-
-          <div
-            class="carousel-indicators"
-            role="group"
-            aria-label="表示する注目作品を選択"
-          >
-            {
-              featuredWorks.map((work, index) => (
-                <button
-                  type="button"
-                  data-home-carousel-indicator
-                  aria-label={`${index + 1}件目、${work.data.title}を表示`}
-                  aria-current={index === 0 ? "true" : undefined}
-                />
-              ))
-            }
-          </div>
+            {featuredWorks.map((work) => <HomeWorkCard work={work} />)}
+          </FeaturedWorkCarousel>
         </div>
       </section>
 
@@ -142,78 +113,6 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
     </div>
   </main>
 </Layout>
-
-<script>
-  import EmblaCarousel from "embla-carousel";
-
-  import { breakpoint } from "../styles/breakpoints";
-
-  const carousel = document.querySelector<HTMLElement>(
-    "[data-home-works-carousel]",
-  );
-  const indicators = Array.from(
-    document.querySelectorAll<HTMLButtonElement>(
-      "[data-home-carousel-indicator]",
-    ),
-  );
-
-  if (carousel && indicators.length > 0) {
-    const desktopLayout = window.matchMedia(breakpoint.sm);
-    const embla = EmblaCarousel(carousel, {
-      align: "start",
-      loop: true,
-      slides: "[data-home-work-slide]",
-      duration: 25,
-      breakpoints: {
-        [breakpoint.sm]: { active: false },
-        "(prefers-reduced-motion: reduce)": { duration: 0 },
-      },
-    });
-
-    carousel.dataset.carouselReady = "true";
-
-    const updateCarouselMode = () => {
-      if (desktopLayout.matches) {
-        carousel.removeAttribute("aria-roledescription");
-        carousel.removeAttribute("tabindex");
-      } else {
-        carousel.setAttribute("aria-roledescription", "カルーセル");
-        carousel.setAttribute("tabindex", "0");
-      }
-    };
-
-    const updateIndicators = () => {
-      const selectedIndex = embla.selectedScrollSnap();
-      indicators.forEach((indicator, index) => {
-        if (index === selectedIndex) {
-          indicator.setAttribute("aria-current", "true");
-        } else {
-          indicator.removeAttribute("aria-current");
-        }
-      });
-    };
-
-    indicators.forEach((indicator, index) => {
-      indicator.addEventListener("click", () => embla.scrollTo(index));
-    });
-
-    carousel.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        embla.scrollPrev();
-      }
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        embla.scrollNext();
-      }
-    });
-
-    embla.on("select", updateIndicators).on("reInit", updateIndicators);
-    desktopLayout.addEventListener("change", updateCarouselMode);
-    updateCarouselMode();
-    updateIndicators();
-  }
-</script>
 
 <style>
   main {
@@ -353,68 +252,6 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
     }
   }
 
-  .home-works-viewport {
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline mandatory;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-
-    &[data-carousel-ready="true"] {
-      overflow: hidden;
-      scroll-behavior: auto;
-      scroll-snap-type: none;
-    }
-  }
-
-  .home-work-list {
-    display: flex;
-    touch-action: pan-y pinch-zoom;
-
-    > :global([data-home-work-slide]) {
-      margin-right: 16px;
-    }
-  }
-
-  .carousel-indicators {
-    display: none;
-    gap: 10px;
-    align-items: center;
-    justify-content: center;
-    margin-top: 20px;
-
-    button {
-      width: 9px;
-      height: 9px;
-      padding: 0;
-      cursor: pointer;
-      background: var(--color-dessert-dark-3);
-      border: 0;
-      border-radius: 50%;
-      transition:
-        background-color 0.2s ease-out,
-        transform 0.2s ease-out;
-
-      &[aria-current="true"] {
-        background: var(--color-empress-dark-2);
-        transform: scale(1.25);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--color-empress-dark-2);
-        outline-offset: 4px;
-      }
-    }
-  }
-
-  .home-works-viewport[data-carousel-ready="true"] + .carousel-indicators {
-    display: flex;
-  }
-
   .notes-heading {
     margin-bottom: 0;
   }
@@ -424,25 +261,10 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
   }
 
   @media (--breakpoint-sm) {
-    .home-works-viewport,
-    .home-works-viewport[data-carousel-ready="true"] {
-      overflow: visible;
-      scroll-snap-type: none;
-    }
-
     .home-work-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 48px 24px;
-      touch-action: auto;
-
-      > :global([data-home-work-slide]) {
-        margin-right: 0;
-      }
-    }
-
-    .home-works-viewport[data-carousel-ready="true"] + .carousel-indicators {
-      display: none;
     }
   }
 
@@ -468,16 +290,6 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
     .home-work-list {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 32px 24px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .home-works-viewport {
-      scroll-behavior: auto;
-    }
-
-    .carousel-indicators button {
-      transition: none;
     }
   }
 </style>
