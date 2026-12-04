@@ -6,19 +6,13 @@ import WorkImageMask from "./WorkImageMask.astro";
 
 interface Props {
   work: WorkEntry;
-  slideIndex: number;
-  slideCount: number;
 }
 
-const { work, slideIndex, slideCount } = Astro.props;
+const { work } = Astro.props;
 const { data } = work;
 ---
 
-<article
-  class="home-work-item"
-  data-home-work-slide
-  aria-label={`${slideIndex + 1} / ${slideCount}`}
->
+<article class="home-work-item" data-featured-work-slide>
   <a href={`/works/${data.slug}/`}>
     <figure class="work-image">
       <WorkImageMask warning={Boolean(data.images[0].warning)}>
@@ -46,10 +40,6 @@ const { data } = work;
 
 <style>
   .home-work-item {
-    flex: 0 0 100%;
-    min-width: 0;
-    scroll-snap-align: start;
-
     > a {
       display: block;
       height: 100%;
