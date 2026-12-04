@@ -1,0 +1,69 @@
+---
+import { getEntry } from "astro:content";
+
+import FeaturedWorkCard from "../components/works/FeaturedWorkCard.astro";
+import FeaturedWorkCarousel from "../components/works/FeaturedWorkCarousel.astro";
+import Layout from "../layouts/Layout.astro";
+
+// 3 件にしておくと、前と次が別のスライドになり、ループを確かめられる
+const works = await Promise.all(
+  ["tsumugi", "yoru-note", "window-temperature"].map(async (id) => {
+    const work = await getEntry("work", id);
+    if (!work) throw new Error(`Featured carousel fixture missing: ${id}`);
+    return work;
+  }),
+);
+---
+
+<Layout title="注目作品のカルーセルのテスト">
+  <main class="fixture">
+    <h1>注目作品のカルーセルのテスト</h1>
+    <section aria-label="sm で切り替わるカルーセル">
+      <FeaturedWorkCarousel works={works} carouselBelow="sm" class="grid-sm">
+        {works.map((work) => <FeaturedWorkCard work={work} variant="list" />)}
+      </FeaturedWorkCarousel>
+    </section>
+    <section aria-label="lg で切り替わるカルーセル">
+      <FeaturedWorkCarousel works={works} carouselBelow="lg" class="grid-lg">
+        {works.map((work) => <FeaturedWorkCard work={work} variant="list" />)}
+        <div class="ghost" aria-hidden="true" data-ghost></div>
+      </FeaturedWorkCarousel>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .fixture {
+    width: var(--container);
+    margin-inline: auto;
+  }
+
+  section {
+    margin-block: 48px;
+  }
+
+  .ghost {
+    display: none;
+  }
+
+  @media (--breakpoint-sm) {
+    .grid-sm {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+  }
+
+  @media (--breakpoint-lg) {
+    .grid-lg {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .ghost {
+      display: block;
+      background: var(--color-dessert-dark-1);
+    }
+  }
+</style>

@@ -8,6 +8,7 @@ import {
   maxFeaturedWorks,
 } from "../../components/works/featured-works";
 import FeaturedWorkCard from "../../components/works/FeaturedWorkCard.astro";
+import FeaturedWorkCarousel from "../../components/works/FeaturedWorkCarousel.astro";
 import { kindLabels } from "../../components/works/work-card";
 import WorkCard from "../../components/works/WorkCard.astro";
 import Layout from "../../layouts/Layout.astro";
@@ -42,38 +43,21 @@ const availableKinds = kindOrder.filter((kind) =>
           </div>
 
           <div class="featured-carousel-frame">
-            <div
-              class="featured-carousel"
-              data-featured-carousel
-              role="group"
-              aria-roledescription="カルーセル"
-              aria-label="注目作品"
-              tabindex="0"
+            <FeaturedWorkCarousel
+              works={featuredWorks}
+              carouselBelow="lg"
+              class="featured-list"
             >
-              <div class="featured-list" data-featured-list>
-                {featuredWorks.map((work, index) => (
-                  <FeaturedWorkCard
-                    work={work}
-                    variant={index === 0 ? "card" : "list"}
-                    slideIndex={index}
-                    slideCount={featuredWorks.length}
-                  />
-                ))}
-                {featuredGhosts.map(() => (
-                  <div class="featured-ghost" aria-hidden="true" />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div class="carousel-indicators" aria-hidden="true">
-            {featuredWorks.map((_, index) => (
-              <span
-                class="carousel-indicator"
-                data-carousel-indicator
-                data-active={index === 0 ? "true" : undefined}
-              />
-            ))}
+              {featuredWorks.map((work, index) => (
+                <FeaturedWorkCard
+                  work={work}
+                  variant={index === 0 ? "card" : "list"}
+                />
+              ))}
+              {featuredGhosts.map(() => (
+                <div class="featured-ghost" aria-hidden="true" />
+              ))}
+            </FeaturedWorkCarousel>
           </div>
         </section>
       )
@@ -121,11 +105,6 @@ const availableKinds = kindOrder.filter((kind) =>
 </Layout>
 
 <script>
-  import EmblaCarousel from "embla-carousel";
-  import Autoplay from "embla-carousel-autoplay";
-
-  import { breakpoint } from "../../styles/breakpoints";
-
   const filterButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-filter]"),
   );
@@ -160,54 +139,6 @@ const availableKinds = kindOrder.filter((kind) =>
       if (emptyState) emptyState.hidden = visibleCount !== 0;
     });
   });
-
-  const carousel = document.querySelector<HTMLElement>(
-    "[data-featured-carousel]",
-  );
-  const indicators = Array.from(
-    document.querySelectorAll<HTMLElement>("[data-carousel-indicator]"),
-  );
-  if (carousel) {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const autoplay = Autoplay({
-      delay: 5000,
-      playOnInit: !prefersReducedMotion,
-      stopOnFocusIn: true,
-      stopOnInteraction: false,
-      stopOnMouseEnter: true,
-      breakpoints: {
-        [breakpoint.lg]: { active: false },
-      },
-    });
-    const embla = EmblaCarousel(
-      carousel,
-      {
-        align: "start",
-        loop: true,
-        slides: "[data-featured-slide]",
-        duration: 28,
-        breakpoints: {
-          [breakpoint.lg]: { active: false },
-          "(prefers-reduced-motion: reduce)": { duration: 0 },
-        },
-      },
-      [autoplay],
-    );
-
-    carousel.dataset.carouselReady = "true";
-
-    const updateCarousel = () => {
-      const selectedIndex = embla.selectedScrollSnap();
-      indicators.forEach((indicator, index) => {
-        indicator.toggleAttribute("data-active", index === selectedIndex);
-      });
-    };
-    embla.on("select", updateCarousel).on("reInit", updateCarousel);
-
-    updateCarousel();
-  }
 </script>
 
 <style>
@@ -263,18 +194,6 @@ const availableKinds = kindOrder.filter((kind) =>
     letter-spacing: 0.12em;
   }
 
-  .featured-carousel {
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline mandatory;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
   .featured-carousel-frame {
     position: relative;
     width: 100%;
@@ -282,46 +201,8 @@ const availableKinds = kindOrder.filter((kind) =>
     margin-inline: auto;
   }
 
-  .featured-carousel[data-carousel-ready="true"] {
-    overflow: hidden;
-    scroll-behavior: auto;
-    scroll-snap-type: none;
-  }
-
-  .featured-list {
-    display: flex;
-    touch-action: pan-y pinch-zoom;
-
-    > :global([data-featured-slide]) {
-      margin-right: 16px;
-    }
-  }
-
   .featured-ghost {
     display: none;
-  }
-
-  .carousel-indicators {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: center;
-    margin-top: 16px;
-  }
-
-  .carousel-indicator {
-    width: 7px;
-    height: 7px;
-    background: var(--color-dessert-dark-3);
-    border-radius: 50%;
-    transition:
-      background-color 0.2s ease-out,
-      transform 0.2s ease-out;
-
-    &[data-active] {
-      background: var(--color-empress-dark-2);
-      transform: scale(1.25);
-    }
   }
 
   .archive-heading {
@@ -432,12 +313,6 @@ const availableKinds = kindOrder.filter((kind) =>
       margin-inline: 0;
     }
 
-    .featured-carousel,
-    .featured-carousel[data-carousel-ready="true"] {
-      overflow: visible;
-      scroll-snap-type: none;
-    }
-
     .featured-list {
       --featured-list-card-height: calc(480px * 0.42 * 3 / 4);
 
@@ -448,11 +323,6 @@ const availableKinds = kindOrder.filter((kind) =>
       );
       grid-template-columns: minmax(0, 1fr) minmax(480px, 1fr);
       gap: 28px 40px;
-      touch-action: auto;
-
-      > :global([data-featured-slide]) {
-        margin-right: 0;
-      }
     }
 
     .featured-ghost {
@@ -463,19 +333,9 @@ const availableKinds = kindOrder.filter((kind) =>
       border: 1px solid var(--color-dessert-dark-2);
     }
 
-    .carousel-indicators {
-      display: none;
-    }
-
     .work-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 56px 32px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .featured-carousel {
-      scroll-behavior: auto;
     }
   }
 </style>
