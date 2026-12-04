@@ -2,7 +2,7 @@
 
 Issue #19 の調査結果。トップ（`src/pages/index.astro`）と Works 一覧（`src/pages/works/index.astro`）の注目作品カルーセルについて、WAI-ARIA Authoring Practices Guide（APG）、WCAG 2.2、WAI-ARIA 1.2、Embla Carousel の一次資料が何を求めているかをまとめる。このサイトでどうするかは決めず、事実と、各ページの今の実装がそれに合っているかだけを書く。
 
-調べた日は 2026-12-04。引用符で囲んだ英文は、各ページの HTML から取り出した原文そのままである。
+調べた日は 2026-12-04。引用符で囲んだ英文は、W3C の各ページと Embla の公式資料の HTML から取り出した原文そのままである（Embla の資料の "recieves" の綴りも原文どおり）。
 
 ## 資料
 
@@ -11,6 +11,7 @@ Issue #19 の調査結果。トップ（`src/pages/index.astro`）と Works 一�
 | APG パターン | [Carousel (Slide Show or Image Rotator) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) | W3C WAI の実装ガイド（非規範） |
 | APG 例 1 | [Auto-Rotating Image Carousel with Buttons for Slide Control](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-1-prev-next/) | 同上の実装例 |
 | APG 例 2 | [Auto-Rotating Image Carousel with Tabs for Slide Control](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-2-tablist/) | 同上の実装例 |
+| APG 例 1 のソース | [carousel-prev-next.js](https://www.w3.org/WAI/content-assets/wai-aria-practices/patterns/carousel/examples/js/carousel-prev-next.js)、[carousel-prev-next.css](https://www.w3.org/WAI/content-assets/wai-aria-practices/patterns/carousel/examples/css/carousel-prev-next.css) | 例 1 のページが読み込むスクリプトと CSS |
 | APG ランドマーク | [Landmark Regions](https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/) | APG の解説 |
 | APG キーボード | [Developing a Keyboard Interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) | APG の解説 |
 | WCAG 2.2.2 | [Understanding SC 2.2.2 Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) | 達成基準（レベル A）と解説 |
@@ -76,7 +77,7 @@ APG は、カルーセルが備えるべき操作として次を挙げている�
 
 ### 両ページ共通：見えていないスライドの扱い
 
-APG パターンは、見えていないスライドを画面外に動かすだけで隠すと、スクリーンリーダーで混乱するとしている（"the screen reader experience can be confusing and disorienting if slides that are not visible on screen are incorrectly hidden, e.g., displayed off-screen."）。APG 例 1 の CSS は、表示中以外のスライドを `display: none` にしている。
+APG パターンは、見えていないスライドを画面外に動かすだけで隠すと、スクリーンリーダーで混乱するとしている（"the screen reader experience can be confusing and disorienting if slides that are not visible on screen are incorrectly hidden, e.g., displayed off-screen."）。APG 例 1 の CSS は、表示中以外のスライドを `display: none` にしている（`.carousel .carousel-item { display: none; }` と `.carousel .carousel-item.active { display: block; }`）。
 
 Embla 8.6.0 はコンテナを `transform` で動かすだけで、`aria-hidden`、`inert`、`tabindex` などの属性を一切付けない（npm パッケージのソースに `setAttribute` も `aria-` もないことを確認した）。両ページとも、画面外のスライドは支援技術から読めてリンクにもタブで移動できる状態である。
 
@@ -119,7 +120,8 @@ Embla 8.6.0 はコンテナを `transform` で動かすだけで、`aria-hidden`
 
 ### トップ
 
-- コンテナに `tabindex="0"` を付け、フォーカス中の ←/→ で `scrollPrev`・`scrollNext` を呼ぶ。APG に指定のない独自の操作で、APG と矛盾はしないが APG の形でもない。
+- コンテナに `tabindex="0"` を付け、コンテナの `keydown` で ←/→ を受けて `preventDefault()` し、`scrollPrev`・`scrollNext` を呼ぶ。APG に指定のない独自の操作で、APG と矛盾はしないが APG の形でもない。
+- `keydown` は親に伝わるので、コンテナ自体だけでなく、スライド内のリンクにフォーカスがあるときも ←/→ でスライドが動く。
 - インジケーターのボタン（Enter・Space）でスライドを選べる。押してもフォーカスは動かない。
 - Embla の `watchFocus`（v8 の既定は `true`）により、Tab でスライド内のリンクにフォーカスが移ると、そのスライドまで瞬時に移動する。8.6.0 のソースでは、Tab キーが押されてから 10 ミリ秒以内の `focus` だけを対象にしている。
 - キーボードだけでスライドの移動ができるので、WCAG 2.1.1 の求める「キーボードで操作できる」は満たしているように見える。
@@ -132,7 +134,7 @@ Embla 8.6.0 はコンテナを `transform` で動かすだけで、`aria-hidden`
 
 ### 補足：JavaScript が動く前
 
-両ページとも、Embla の初期化前（`data-carousel-ready` が付く前）はコンテナが `overflow-x: auto` と scroll-snap の横スクロール領域になっている。この間は `tabindex="0"` があることで、キーボードでコンテナにフォーカスして矢印キーでスクロールできる。初期化後は `overflow: hidden` になるので、この効果はなくなる。
+両ページとも、Embla の初期化前（`data-carousel-ready` が付く前）はコンテナが `overflow-x: auto` と scroll-snap の横スクロール領域になっている。初期化後は `overflow: hidden` になる。初期化前に `tabindex="0"` でコンテナにフォーカスし、矢印キーでスクロールできるかどうかはブラウザーで試していない（推測であり、資料の裏付けもない）。
 
 ## 4. 自動再生
 
@@ -141,7 +143,7 @@ Embla 8.6.0 はコンテナを `transform` で動かすだけで、`aria-hidden`
 - WCAG 2.2.2（レベル A）
   - 自動で始まり、他の内容と並んで表示される auto-updating な情報には、利用者が一時停止・停止・非表示にするか、更新の頻度を変える仕組みが必要である（本質的な場合を除く）。
   - 解説は auto-updating の例として "auto-advancing presentations and messages" を挙げている。auto-updating には 5 秒の例外がない（"there is no five second exception for auto-updating"）。
-  - フォーカスがある間だけ止まり、外れるとすぐ再開するものは「一時停止の仕組み」とみなさない（"Having an animation stop only so long as a user has focus on it (where it restarts as soon as the user moves the focus away) would not be considered a "mechanism for the user to pause""）。ホバーについて同じ形の記述はない。
+  - 解説（Intent）は、フォーカスがある間だけ止まり、外れるとすぐ再開するものを「一時停止の仕組み」とみなさないとしている。達成基準の本文ではなく解説の記述である（"Having an animation stop only so long as a user has focus on it (where it restarts as soon as the user moves the focus away) would not be considered a "mechanism for the user to pause""）。ホバーについて同じ形の記述はない。
   - フォーカスやホバーのような間接的な操作で始まる動きも「自動で始まる」に含まれる（"or when it starts as a result of an indirect interaction (such as focusing/hovering over an element, or scrolling an element into view)"）。
   - 「仕組み」はコンテンツ自身が用意してもよく、プラットフォームやユーザーエージェント（支援技術を含む）に頼ってもよい（用語集："The mechanism may be explicitly provided in the content, or may be relied upon to be provided by either the platform or by user agents, including assistive technologies."）。OS の「視差効果を減らす」設定がこの「仕組み」に当たるかどうかは、解説に書かれていない。
   - 達成方法として、ページ内に止める操作を置く（G186）、一時停止と再開ができるようにする（G4）などが挙がっている。
@@ -156,7 +158,7 @@ Embla 8.6.0 はコンテナを `transform` で動かすだけで、`aria-hidden`
   - 例 1 は、フォーカスが外れると再開する（"Automatic rotation resumes when keyboard focus moves out of the carousel content unless another condition, such as mouse hover, that prevents rotation has been triggered."）。パターン本文の「回転のボタンが押されるまで再開しない」と食い違っている。
   - 例 2 は、パターン本文どおり再開しない（"Automatic rotation only resumes if the user explicitly activates the Play button."）。
   - 両例とも、マウスが離れると再開する。利用者が回転のボタンで再開させた後は、フォーカスやホバーでは止まらない。
-  - 例 1 のスクリプトは、フォーカスが入ると `aria-live` を `polite` に、出ると `off` に切り替えている。
+  - 例 1 のスクリプトは、フォーカスが入ると `aria-live` を `polite` に、出ると（自動回転が有効なら）`off` に切り替えている（`handleFocusIn`・`handleFocusOut`）。
 - WCAG 2.3.3（レベル AAA）は、利用者の操作で起きる動きのアニメーションを無効にできることを求める。自動で始まる動きは 2.2.2 の対象としている。達成方法として、CSS の `prefers-reduced-motion`（C39）や、それを JavaScript で読む方法（SCR40）を挙げている。
 - WAI チュートリアル（2017）は、一時停止と再開のボタンを置くこと、マウスが乗ったときとフォーカスが入ったときに止めることを求めている。サンプルコードでは、マウスが離れたときとフォーカスが外れたときに再開している。`prefers-reduced-motion` には触れていない。
 
@@ -199,7 +201,7 @@ APG、WCAG、WAI チュートリアル、Embla のどれにも、カルーセル
 - `sm`（680px）以上では Embla を `active: false` にし、`aria-roledescription` と `tabindex` を JavaScript で外す。
 - `role="region"` と `aria-label="注目作品"` は残る。`region` ランドマークとして残り、外側の `<section>` の `region` と入れ子のままになる。
 - スライドの `aria-label="1 / 4"` は残る。
-- ←/→ の `keydown` 処理は付いたままだが、`tabindex` がないのでコンテナにフォーカスできず、実際には動かない。
+- ←/→ の `keydown` 処理は付いたまま。コンテナ自体にはフォーカスできなくなるが、スライド内のリンクにフォーカスして ←/→ を押すと、処理が動いて `preventDefault()` される。Embla 8.6.0 の `scrollTo` は `options.active` が `false` なら何もしないので、スライドは動かない。
 - インジケーターは CSS の `display: none` で隠れる。
 
 ### Works 一覧
@@ -220,9 +222,9 @@ APG、WCAG、WAI チュートリアル、Embla のどれにも、カルーセル
 - 本体（8.6.0）も Autoplay（8.6.0）も、ARIA 属性や `tabindex` を一切付けない（ソースで確認）。role、ラベル、インジケーターの状態などは利用者が自分で付ける前提である。
 - v8 の公式ガイドのドットボタンと前後ボタンの例には、ARIA 属性も説明もない。ドットは `<button class="embla__dot">` で、現在のものはクラス（`embla__dot--selected`）で示すだけ。前後ボタンは見えるテキストのある `<button>` で、端に来たら `disabled` 属性を付ける。
 - アクセシビリティに関わる機能は次の 2 つだけである。
-  - `watchFocus`（既定 `true`）：スライドがフォーカスを受けたら、そのスライドまで移動する。資料の説明は "Embla automatically watches the slides for focus events." だけで、Tab キーに限る点はソースにしか書かれていない。
+  - `watchFocus`（既定 `true`）：スライドがフォーカスを受けたら、そのスライドまで移動する。資料の説明は "Embla automatically watches the slides for focus events. The default callback fires the slideFocus event and scrollTo to the focused element." で、Tab キーに限る点はソースにしか書かれていない。
   - `breakpoints`：`'(prefers-reduced-motion: reduce)': { duration: 0 }` のように書けば移動のアニメーションを消せる、と資料が案内している。両ページともこの書き方を使っている。
-- Autoplay の資料には、アクセシビリティ、WCAG、一時停止ボタンの記述はない。`play()`・`stop()`・`isPlaying()` のメソッドと `autoplay:play`・`autoplay:stop` のイベントがあるので、一時停止ボタンは自分で作ることになる。`stopOnFocusIn` の説明は "When enabled, autoplay will stop when a focusable element inside the carousel recieves focus." だが、実際には前節のとおり Tab キーによるフォーカスに限られる。
+- Autoplay の資料には、アクセシビリティ、WCAG、一時停止ボタンの記述はない。`play()`・`stop()`・`isPlaying()` のメソッドと `autoplay:play`・`autoplay:stop` のイベントがあるので、一時停止ボタンは自分で作ることになる。`stopOnFocusIn` の説明は "When enabled, autoplay will stop when a focusable element inside the carousel recieves focus. If stopOnInteraction is false , autoplay will resume when the user leaves focus." で、`stopOnInteraction: false` ならフォーカスが外れると再開することは資料にも書かれている。止まる条件が Tab キーによるフォーカスに限られることは、前節のとおりソースにしかない。
 
 ### v9（RC）
 
@@ -240,12 +242,12 @@ APG、WCAG、WAI チュートリアル、Embla のどれにも、カルーセル
 | 見えないスライド | 画面外に出すだけで隠すのは混乱のもと（APG） | 読める・タブで届く | 同左 |
 | インジケーター | 任意。tabs 形式か、ボタンの group（現在は `aria-disabled="true"`） | ボタンの group。現在は `aria-current`。名前はスライド名と不一致 | 飾り（`aria-hidden`）。操作できない |
 | 前後ボタン | APG は必要としている | なし | なし |
-| ←/→ | Tabbed の tablist の中だけ。コンテナの `tabindex` は記述なし。WCAG はキーを指定しない | コンテナで ←/→ | なし（`tabindex="0"` だけ） |
+| ←/→ | Tabbed の tablist の中だけ。コンテナの `tabindex` は記述なし。WCAG はキーを指定しない | コンテナとスライド内のリンクで ←/→ | なし（`tabindex="0"` だけ） |
 | 一時停止ボタン | 自動再生なら APG は必要。WCAG 2.2.2 は何らかの仕組みを必要とする | 自動再生なし | なし |
-| フォーカス・ホバーで停止 | APG：フォーカスで止まり、ボタンまで再開しない。ホバー中は止まる。2.2.2：フォーカス中だけ止まるのは仕組みとみなさない | 該当なし | ホバーで停止と再開。Tab によるスライドへのフォーカスでだけ止まり、外れると再開 |
+| フォーカス・ホバーで停止 | APG：フォーカスで止まり、ボタンまで再開しない。ホバー中は止まる。2.2.2 の解説：フォーカス中だけ止まるのは仕組みとみなさない | 該当なし | ホバーで停止と再開。Tab によるスライドへのフォーカスでだけ止まり、外れると再開 |
 | `aria-live` | 任意。回転中 `off`、停止中 `polite` | なし | なし |
 | reduced motion | APG の例は停止で始める。WCAG 2.3.3（AAA）の達成方法に C39 | 移動の時間を 0 | 読み込み時は再生しないが、ホバーやフォーカスの後に再生が始まる |
-| グリッド切り替え | 記述なし | `aria-roledescription`・`tabindex` を外す。`region`・ラベル・`1 / 4` は残る | すべて残る |
+| グリッド切り替え | 記述なし | `aria-roledescription`・`tabindex` を外す。`region`・ラベル・`1 / 4`・`keydown` 処理は残る | すべて残る |
 | Embla の公式対応 | v8 にはなし。v9 RC に Accessibility プラグイン | — | — |
 
 ## 確かめられなかったこと
@@ -254,4 +256,6 @@ APG、WCAG、WAI チュートリアル、Embla のどれにも、カルーセル
 - 見るだけのインジケーターに `aria-hidden` を付けることの是非は、APG にも WCAG にも直接の記述がなかった。
 - OS の reduced motion の設定が WCAG 2.2.2 の「仕組み」に当たるかは、解説に書かれていない。
 - `aria-label="1 / 4"` が日本語のスクリーンリーダーでどう読み上げられるかは試していない。
+- Embla 初期化前に、`tabindex="0"` のコンテナを矢印キーでスクロールできるかは試していない。
+- 両ページの実際の動き（自動再生の停止と再開、フォーカスの移動）はブラウザーで試しておらず、Embla 8.6.0 のソースを読んで判断した。
 - APG パターン本文と例 1 は、フォーカスが外れたあとに再開するかどうかで食い違っている。どちらが新しい意図かは資料から判断できない。
