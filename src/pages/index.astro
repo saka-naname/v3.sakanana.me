@@ -10,6 +10,7 @@ import avatarImage from "../assets/img/avatar.webp";
 import { compareNotesByPublishedAt } from "../components/notes/note";
 import NoteListItem from "../components/notes/NoteListItem.astro";
 import { getFeaturedWorks } from "../components/works/featured-works";
+import IndicatorPrototype from "../components/prototype/IndicatorPrototype.astro";
 import HomeWorkCard from "../components/works/HomeWorkCard.astro";
 import { socialLinks } from "../data/site";
 import Layout from "../layouts/Layout.astro";
@@ -83,29 +84,47 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
             <a href="/works/">VIEW ALL WORKS</a>
           </div>
 
-          <div
-            class="home-works-viewport"
-            data-home-works-carousel
-            role="region"
-            aria-roledescription="カルーセル"
-            aria-label="注目作品"
-            tabindex="0"
-          >
-            <div class="home-work-list">
-              {
-                featuredWorks.map((work, index) => (
-                  <HomeWorkCard
-                    work={work}
-                    slideIndex={index}
-                    slideCount={featuredWorks.length}
-                  />
-                ))
-              }
+          <div class="proto-frame">
+            <div class="proto-controls" data-proto-carousel-controls>
+              <button
+                type="button"
+                aria-label="前の注目作品を表示"
+                data-proto-carousel-prev
+              >
+                <Icon name="hugeicons:arrow-left-01" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="次の注目作品を表示"
+                data-proto-carousel-next
+              >
+                <Icon name="hugeicons:arrow-right-01" aria-hidden="true" />
+              </button>
+            </div>
+            <div
+              class="home-works-viewport"
+              data-home-works-carousel
+              role="region"
+              aria-roledescription="カルーセル"
+              aria-label="注目作品"
+              tabindex="0"
+            >
+              <div class="home-work-list">
+                {
+                  featuredWorks.map((work, index) => (
+                    <HomeWorkCard
+                      work={work}
+                      slideIndex={index}
+                      slideCount={featuredWorks.length}
+                    />
+                  ))
+                }
+              </div>
             </div>
           </div>
 
           <div
-            class="carousel-indicators"
+            class="carousel-indicators proto-indicators"
             role="group"
             aria-label="表示する注目作品を選択"
           >
@@ -114,8 +133,8 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
                 <button
                   type="button"
                   data-home-carousel-indicator
-                  aria-label={`${index + 1}件目、${work.data.title}を表示`}
-                  aria-current={index === 0 ? "true" : undefined}
+                  aria-label={work.data.title}
+                  aria-disabled={index === 0 ? "true" : undefined}
                 />
               ))
             }
@@ -141,6 +160,7 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
       </section>
     </div>
   </main>
+  <IndicatorPrototype />
 </Layout>
 
 <script>
@@ -186,9 +206,9 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
       const selectedIndex = embla.selectedScrollSnap();
       indicators.forEach((indicator, index) => {
         if (index === selectedIndex) {
-          indicator.setAttribute("aria-current", "true");
+          indicator.setAttribute("aria-disabled", "true");
         } else {
-          indicator.removeAttribute("aria-current");
+          indicator.removeAttribute("aria-disabled");
         }
       });
     };
@@ -197,16 +217,12 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
       indicator.addEventListener("click", () => embla.scrollTo(index));
     });
 
-    carousel.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        embla.scrollPrev();
-      }
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        embla.scrollNext();
-      }
-    });
+    document
+      .querySelector("[data-proto-carousel-prev]")
+      ?.addEventListener("click", () => embla.scrollPrev());
+    document
+      .querySelector("[data-proto-carousel-next]")
+      ?.addEventListener("click", () => embla.scrollNext());
 
     embla.on("select", updateIndicators).on("reInit", updateIndicators);
     desktopLayout.addEventListener("change", updateCarouselMode);
@@ -381,38 +397,11 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
   }
 
   .carousel-indicators {
-    display: none;
-    gap: 10px;
-    align-items: center;
-    justify-content: center;
-    margin-top: 20px;
-
-    button {
-      width: 9px;
-      height: 9px;
-      padding: 0;
-      cursor: pointer;
-      background: var(--color-dessert-dark-3);
-      border: 0;
-      border-radius: 50%;
-      transition:
-        background-color 0.2s ease-out,
-        transform 0.2s ease-out;
-
-      &[aria-current="true"] {
-        background: var(--color-empress-dark-2);
-        transform: scale(1.25);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--color-empress-dark-2);
-        outline-offset: 4px;
-      }
-    }
+    display: none !important;
   }
 
-  .home-works-viewport[data-carousel-ready="true"] + .carousel-indicators {
-    display: flex;
+  .proto-frame:has([data-carousel-ready="true"]) + .carousel-indicators {
+    display: flex !important;
   }
 
   .notes-heading {
@@ -441,8 +430,9 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
       }
     }
 
-    .home-works-viewport[data-carousel-ready="true"] + .carousel-indicators {
-      display: none;
+    .proto-frame:has([data-carousel-ready="true"]) + .carousel-indicators,
+    .proto-controls {
+      display: none !important;
     }
   }
 
@@ -474,10 +464,6 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
   @media (prefers-reduced-motion: reduce) {
     .home-works-viewport {
       scroll-behavior: auto;
-    }
-
-    .carousel-indicators button {
-      transition: none;
     }
   }
 </style>

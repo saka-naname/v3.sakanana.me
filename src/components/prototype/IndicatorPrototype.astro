@@ -1,0 +1,370 @@
+---
+// PROTOTYPE（使い捨て）: 注目作品のカルーセルのインジケーターの大きさ・間隔・上余白を決めるための比較用。
+// チケット: https://github.com/saka-naname/v3.sakanana.me/issues/25
+// トップと Works 一覧で、`?variant=A..D` で案を切り替え、下のパネルで数値を動かして確かめる。
+// main には入れない（prototype/featured-carousel-indicator ブランチにだけ残す）。
+const isDev = import.meta.env.DEV;
+---
+
+{
+  isDev && (
+    <div class="proto-bar" data-proto-bar>
+      <div class="proto-row">
+        <button type="button" data-proto-prev aria-label="前の案">
+          ←
+        </button>
+        <strong data-proto-label />
+        <button type="button" data-proto-next aria-label="次の案">
+          →
+        </button>
+        <button type="button" data-proto-toggle>
+          数値
+        </button>
+      </div>
+      <div class="proto-panel" data-proto-panel hidden>
+        <label>
+          点の直径 <output data-out="dot" />
+          <input type="range" min="4" max="16" step="1" data-var="dot" />
+        </label>
+        <label>
+          当たり判定 <output data-out="hit" />
+          <input type="range" min="4" max="48" step="2" data-var="hit" />
+        </label>
+        <label>
+          ボタンどうしの隙間 <output data-out="gap" />
+          <input type="range" min="0" max="24" step="1" data-var="gap" />
+        </label>
+        <label>
+          上余白（ボタンの外側） <output data-out="mt" />
+          <input type="range" min="0" max="40" step="1" data-var="mt" />
+        </label>
+        <label>
+          <input type="checkbox" data-var="pill" /> 現在の点を横長にする
+        </label>
+        <label>
+          <input type="checkbox" data-var="debug" /> 当たり判定を表示
+        </label>
+        <p data-proto-summary />
+      </div>
+    </div>
+  )
+}
+
+<script>
+  // PROTOTYPE
+  type Values = {
+    dot: number;
+    hit: number;
+    gap: number;
+    mt: number;
+    pill: boolean;
+  };
+  const variants: Record<string, { name: string; values: Values }> = {
+    A: {
+      name: "今のトップ（9px・判定 9px）",
+      values: { dot: 9, hit: 9, gap: 10, mt: 20, pill: false },
+    },
+    B: {
+      name: "判定 24px（WCAG 2.5.8 AA）",
+      values: { dot: 8, hit: 24, gap: 0, mt: 8, pill: false },
+    },
+    C: {
+      name: "判定 44px（前後ボタンと同じ）",
+      values: { dot: 8, hit: 44, gap: 0, mt: 0, pill: false },
+    },
+    D: {
+      name: "判定 24px＋現在だけ横長",
+      values: { dot: 8, hit: 24, gap: 4, mt: 8, pill: true },
+    },
+  };
+  const keys = Object.keys(variants);
+  // 決定（#25）: B 案
+  const bar = document.querySelector<HTMLElement>("[data-proto-bar]");
+
+  const apply = (values: Values) => {
+    const root = document.documentElement;
+    root.style.setProperty("--ind-dot", `${values.dot}px`);
+    root.style.setProperty("--ind-hit", `${values.hit}px`);
+    root.style.setProperty("--ind-gap", `${values.gap}px`);
+    root.style.setProperty("--ind-mt", `${values.mt}px`);
+    root.toggleAttribute("data-ind-pill", values.pill);
+    if (!bar) return;
+    for (const [key, value] of Object.entries(values)) {
+      const input = bar.querySelector<HTMLInputElement>(`[data-var="${key}"]`);
+      if (!input) continue;
+      if (input.type === "checkbox") input.checked = Boolean(value);
+      else input.value = String(value);
+      const out = bar.querySelector(`[data-out="${key}"]`);
+      if (out) out.textContent = `${value}px`;
+    }
+    const pad = Math.max(0, (values.hit - values.dot) / 2);
+    const summary = bar.querySelector("[data-proto-summary]");
+    if (summary) {
+      summary.textContent = `見た目：点 ${values.dot}px／点と点の間 ${
+        values.gap + pad * 2
+      }px／カードから点まで 約 ${values.mt + pad}px`;
+    }
+  };
+
+  const current = () => {
+    const key = new URLSearchParams(location.search).get("variant") ?? "A";
+    return keys.includes(key) ? key : "A";
+  };
+
+  const go = (key: string) => {
+    const url = new URL(location.href);
+    url.searchParams.set("variant", key);
+    history.replaceState(null, "", url);
+    const label = bar?.querySelector("[data-proto-label]");
+    if (label) label.textContent = `${key}（${variants[key].name}）`;
+    apply({ ...variants[key].values });
+  };
+
+  const cycle = (step: number) => {
+    const index = keys.indexOf(current());
+    go(keys[(index + step + keys.length) % keys.length]);
+  };
+
+  if (bar) {
+    bar
+      .querySelector("[data-proto-prev]")
+      ?.addEventListener("click", () => cycle(-1));
+    bar
+      .querySelector("[data-proto-next]")
+      ?.addEventListener("click", () => cycle(1));
+    bar.querySelector("[data-proto-toggle]")?.addEventListener("click", () => {
+      const panel = bar.querySelector<HTMLElement>("[data-proto-panel]");
+      if (panel) panel.hidden = !panel.hidden;
+    });
+    bar.addEventListener("input", (event) => {
+      const target = event.target as HTMLInputElement;
+      if (target.dataset.var === "debug") {
+        document.documentElement.toggleAttribute(
+          "data-ind-debug",
+          target.checked,
+        );
+        return;
+      }
+      const read = (key: string) =>
+        bar.querySelector<HTMLInputElement>(`[data-var="${key}"]`)!;
+      apply({
+        dot: Number(read("dot").value),
+        hit: Number(read("hit").value),
+        gap: Number(read("gap").value),
+        mt: Number(read("mt").value),
+        pill: read("pill").checked,
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, [contenteditable]")) return;
+      if (target.closest("[data-featured-work-carousel]")) return;
+      if (event.key === "ArrowLeft") cycle(-1);
+      if (event.key === "ArrowRight") cycle(1);
+    });
+  }
+  go(current());
+
+  // 前後ボタンを、タッチ操作の後と押した後に 1.2 秒だけ出す（作品詳細と同じ）
+  document.querySelectorAll<HTMLElement>(".proto-frame").forEach((frame) => {
+    let timeout: number | undefined;
+    const showTemporarily = () => {
+      frame.dataset.controlsVisible = "true";
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => {
+        delete frame.dataset.controlsVisible;
+      }, 1200);
+    };
+    frame.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse") showTemporarily();
+    });
+    frame.querySelectorAll(".proto-controls button").forEach((button) => {
+      button.addEventListener("click", showTemporarily);
+    });
+  });
+</script>
+
+<style is:global>
+  /* PROTOTYPE: 共通のインジケーターと前後ボタン */
+  :root {
+    --ind-dot: 9px;
+    --ind-hit: 9px;
+    --ind-gap: 10px;
+    --ind-mt: 20px;
+  }
+
+  .proto-indicators {
+    display: flex;
+    gap: var(--ind-gap);
+    align-items: center;
+    justify-content: center;
+    margin-top: var(--ind-mt);
+
+    button {
+      display: grid;
+      place-items: center;
+      width: max(var(--ind-hit), var(--ind-dot));
+      height: max(var(--ind-hit), var(--ind-dot));
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      border-radius: 999px;
+
+      &::before {
+        display: block;
+        width: var(--ind-dot);
+        height: var(--ind-dot);
+        content: "";
+        background: var(--color-dessert-dark-3);
+        border-radius: 999px;
+        transition:
+          background-color 0.2s ease-out,
+          width 0.2s ease-out,
+          transform 0.2s ease-out;
+      }
+
+      &[aria-disabled="true"] {
+        cursor: default;
+      }
+
+      &[aria-disabled="true"]::before {
+        background: var(--color-empress-dark-2);
+        transform: scale(1.25);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-empress-dark-2);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  :root[data-ind-pill] .proto-indicators button {
+    &[aria-disabled="true"] {
+      width: max(var(--ind-hit), calc(var(--ind-dot) * 3));
+    }
+
+    &[aria-disabled="true"]::before {
+      width: calc(var(--ind-dot) * 3);
+      transform: none;
+    }
+  }
+
+  :root[data-ind-debug] .proto-indicators button {
+    box-shadow: inset 0 0 0 1px rgb(255 0 0 / 60%);
+  }
+
+  .proto-frame {
+    position: relative;
+  }
+
+  .proto-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    visibility: hidden;
+    padding-inline: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity 0.2s ease-out,
+      visibility 0.2s;
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      color: #fff;
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgb(0 0 0 / 48%);
+      border: 1px solid rgb(255 255 255 / 32%);
+      border-radius: 50%;
+      backdrop-filter: blur(4px);
+
+      svg {
+        width: 24px;
+        height: 24px;
+      }
+    }
+  }
+
+  /* 作品詳細のギャラリーと同じ出し方 */
+  .proto-frame:has(:focus-visible) .proto-controls,
+  .proto-frame[data-controls-visible="true"] .proto-controls {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .proto-frame:hover .proto-controls {
+      visibility: visible;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .proto-controls {
+      transition: none;
+    }
+  }
+
+  .proto-bar {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    z-index: 1000;
+    display: grid;
+    gap: 8px;
+    padding: 8px 12px;
+    font:
+      13px/1.4 system-ui,
+      sans-serif;
+    color: #fff;
+    background: #111;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+    transform: translateX(-50%);
+
+    .proto-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    button {
+      padding: 2px 8px;
+      color: #111;
+      cursor: pointer;
+      background: #eee;
+      border-radius: 6px;
+    }
+
+    .proto-panel {
+      display: grid;
+      gap: 4px;
+    }
+
+    .proto-panel[hidden] {
+      display: none;
+    }
+
+    label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    p {
+      max-width: 280px;
+      color: #ccc;
+    }
+  }
+</style>

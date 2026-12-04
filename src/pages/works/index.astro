@@ -2,6 +2,9 @@
 import "../../styles/globals.css";
 
 import { getCollection } from "astro:content";
+import { Icon } from "astro-icon/components";
+
+import IndicatorPrototype from "../../components/prototype/IndicatorPrototype.astro";
 
 import {
   getFeaturedWorks,
@@ -41,7 +44,23 @@ const availableKinds = kindOrder.filter((kind) =>
             <h2 id="featured-title">FEATURED</h2>
           </div>
 
-          <div class="featured-carousel-frame">
+          <div class="featured-carousel-frame proto-frame">
+            <div class="proto-controls">
+              <button
+                type="button"
+                aria-label="前の注目作品を表示"
+                data-proto-carousel-prev
+              >
+                <Icon name="hugeicons:arrow-left-01" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="次の注目作品を表示"
+                data-proto-carousel-next
+              >
+                <Icon name="hugeicons:arrow-right-01" aria-hidden="true" />
+              </button>
+            </div>
             <div
               class="featured-carousel"
               data-featured-carousel
@@ -66,12 +85,17 @@ const availableKinds = kindOrder.filter((kind) =>
             </div>
           </div>
 
-          <div class="carousel-indicators" aria-hidden="true">
-            {featuredWorks.map((_, index) => (
-              <span
-                class="carousel-indicator"
+          <div
+            class="carousel-indicators proto-indicators"
+            role="group"
+            aria-label="表示する注目作品を選択"
+          >
+            {featuredWorks.map((work, index) => (
+              <button
+                type="button"
                 data-carousel-indicator
-                data-active={index === 0 ? "true" : undefined}
+                aria-label={work.data.title}
+                aria-disabled={index === 0 ? "true" : undefined}
               />
             ))}
           </div>
@@ -118,11 +142,11 @@ const availableKinds = kindOrder.filter((kind) =>
       </p>
     </section>
   </main>
+  <IndicatorPrototype />
 </Layout>
 
 <script>
   import EmblaCarousel from "embla-carousel";
-  import Autoplay from "embla-carousel-autoplay";
 
   import { breakpoint } from "../../styles/breakpoints";
 
@@ -168,42 +192,36 @@ const availableKinds = kindOrder.filter((kind) =>
     document.querySelectorAll<HTMLElement>("[data-carousel-indicator]"),
   );
   if (carousel) {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const autoplay = Autoplay({
-      delay: 5000,
-      playOnInit: !prefersReducedMotion,
-      stopOnFocusIn: true,
-      stopOnInteraction: false,
-      stopOnMouseEnter: true,
+    const embla = EmblaCarousel(carousel, {
+      align: "start",
+      loop: true,
+      slides: "[data-featured-slide]",
+      duration: 25,
       breakpoints: {
         [breakpoint.lg]: { active: false },
+        "(prefers-reduced-motion: reduce)": { duration: 0 },
       },
     });
-    const embla = EmblaCarousel(
-      carousel,
-      {
-        align: "start",
-        loop: true,
-        slides: "[data-featured-slide]",
-        duration: 28,
-        breakpoints: {
-          [breakpoint.lg]: { active: false },
-          "(prefers-reduced-motion: reduce)": { duration: 0 },
-        },
-      },
-      [autoplay],
-    );
 
     carousel.dataset.carouselReady = "true";
 
     const updateCarousel = () => {
       const selectedIndex = embla.selectedScrollSnap();
       indicators.forEach((indicator, index) => {
-        indicator.toggleAttribute("data-active", index === selectedIndex);
+        if (index === selectedIndex)
+          indicator.setAttribute("aria-disabled", "true");
+        else indicator.removeAttribute("aria-disabled");
       });
     };
+    indicators.forEach((indicator, index) => {
+      indicator.addEventListener("click", () => embla.scrollTo(index));
+    });
+    document
+      .querySelector("[data-proto-carousel-prev]")
+      ?.addEventListener("click", () => embla.scrollPrev());
+    document
+      .querySelector("[data-proto-carousel-next]")
+      ?.addEventListener("click", () => embla.scrollNext());
     embla.on("select", updateCarousel).on("reInit", updateCarousel);
 
     updateCarousel();
@@ -299,29 +317,6 @@ const availableKinds = kindOrder.filter((kind) =>
 
   .featured-ghost {
     display: none;
-  }
-
-  .carousel-indicators {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: center;
-    margin-top: 16px;
-  }
-
-  .carousel-indicator {
-    width: 7px;
-    height: 7px;
-    background: var(--color-dessert-dark-3);
-    border-radius: 50%;
-    transition:
-      background-color 0.2s ease-out,
-      transform 0.2s ease-out;
-
-    &[data-active] {
-      background: var(--color-empress-dark-2);
-      transform: scale(1.25);
-    }
   }
 
   .archive-heading {
@@ -463,8 +458,9 @@ const availableKinds = kindOrder.filter((kind) =>
       border: 1px solid var(--color-dessert-dark-2);
     }
 
-    .carousel-indicators {
-      display: none;
+    .carousel-indicators,
+    .proto-controls {
+      display: none !important;
     }
 
     .work-grid {
