@@ -6,4 +6,15 @@ export default {
     "stylelint-config-html/astro",
     "stylelint-config-recess-order",
   ],
+  overrides: [
+    {
+      files: ["**/*.astro"],
+      rules: {
+        "selector-pseudo-class-no-unknown": [
+          true,
+          { ignorePseudoClasses: ["global"] },
+        ],
+      },
+    },
+  ],
 };
