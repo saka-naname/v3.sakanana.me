@@ -3,6 +3,10 @@ import "../../styles/globals.css";
 
 import { getCollection } from "astro:content";
 
+import {
+  getFeaturedWorks,
+  maxFeaturedWorks,
+} from "../../components/works/featured-works";
 import FeaturedWorkCard from "../../components/works/FeaturedWorkCard.astro";
 import { kindLabels } from "../../components/works/work-card";
 import WorkCard from "../../components/works/WorkCard.astro";
@@ -15,21 +19,9 @@ const allWorks = await getCollection("work");
 const works = allWorks
   .filter(isPublicContentEntry)
   .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
-const workById = new Map(allWorks.map((work) => [work.id, work]));
-const [worksCuration] = await getCollection("worksCuration");
-const featuredWorks = (worksCuration?.data.featured ?? [])
-  .map(({ id }) => {
-    const work = workById.get(id);
-    if (!work) {
-      throw new Error(`Featured work not found: ${id}`);
-    }
-
-    return work;
-  })
-  .filter(isPublicContentEntry)
-  .slice(0, 4);
+const featuredWorks = await getFeaturedWorks();
 const featuredGhosts = Array.from({
-  length: Math.max(0, 4 - featuredWorks.length),
+  length: Math.max(0, maxFeaturedWorks - featuredWorks.length),
 });
 const availableKinds = kindOrder.filter((kind) =>
   works.some(({ data }) => data.kind === kind),

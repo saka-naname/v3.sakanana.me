@@ -9,25 +9,13 @@ import heroImage from "../assets/img/0004.png";
 import avatarImage from "../assets/img/avatar.webp";
 import { compareNotesByPublishedAt } from "../components/notes/note";
 import NoteListItem from "../components/notes/NoteListItem.astro";
+import { getFeaturedWorks } from "../components/works/featured-works";
 import HomeWorkCard from "../components/works/HomeWorkCard.astro";
 import { socialLinks } from "../data/site";
 import Layout from "../layouts/Layout.astro";
 import { isPublicContentEntry } from "../utils/content";
 
-const allWorks = await getCollection("work");
-const workById = new Map(allWorks.map((work) => [work.id, work]));
-const [worksCuration] = await getCollection("worksCuration");
-const featuredWorks = (worksCuration?.data.featured ?? [])
-  .map(({ id }) => {
-    const work = workById.get(id);
-    if (!work) {
-      throw new Error(`Featured work not found: ${id}`);
-    }
-
-    return work;
-  })
-  .filter(isPublicContentEntry)
-  .slice(0, 4);
+const featuredWorks = await getFeaturedWorks();
 
 const latestNotes = (await getCollection("note", isPublicContentEntry))
   .sort(compareNotesByPublishedAt)
