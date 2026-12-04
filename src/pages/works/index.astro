@@ -298,8 +298,11 @@ const availableKinds = kindOrder.filter((kind) =>
 
   .featured-list {
     display: flex;
-    gap: 16px;
     touch-action: pan-y pinch-zoom;
+
+    > :global([data-featured-slide]) {
+      margin-right: 16px;
+    }
   }
 
   .featured-ghost {
@@ -454,6 +457,10 @@ const availableKinds = kindOrder.filter((kind) =>
       grid-template-columns: minmax(0, 1fr) minmax(480px, 1fr);
       gap: 28px 40px;
       touch-action: auto;
+
+      > :global([data-featured-slide]) {
+        margin-right: 0;
+      }
     }
 
     .featured-ghost {
