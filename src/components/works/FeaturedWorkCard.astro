@@ -7,19 +7,16 @@ import WorkImageMask from "./WorkImageMask.astro";
 interface Props {
   work: WorkEntry;
   variant: "card" | "list";
-  slideIndex: number;
-  slideCount: number;
 }
 
-const { work, variant, slideIndex, slideCount } = Astro.props;
+const { work, variant } = Astro.props;
 const { data } = work;
 const url = `/works/${data.slug}/`;
 ---
 
 <article
   class:list={["featured-item", `variant-${variant}`]}
-  data-featured-slide
-  aria-label={`${slideIndex + 1} / ${slideCount}`}
+  data-featured-work-slide
 >
   <a class="featured-card" href={url}>
     <figure class="featured-image">
@@ -56,12 +53,6 @@ const url = `/works/${data.slug}/`;
 </article>
 
 <style>
-  .featured-item {
-    flex: 0 0 100%;
-    min-width: 0;
-    scroll-snap-align: start;
-  }
-
   .featured-card {
     display: block;
     height: 100%;

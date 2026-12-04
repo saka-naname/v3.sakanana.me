@@ -21,18 +21,8 @@ if (!work) throw new Error("Image warning fixture missing");
     <section aria-label="カードの表示">
       <WorkCard work={work} />
       <HomeWorkCard work={work} slideIndex={0} slideCount={1} />
-      <FeaturedWorkCard
-        work={work}
-        variant="card"
-        slideIndex={0}
-        slideCount={1}
-      />
-      <FeaturedWorkCard
-        work={work}
-        variant="list"
-        slideIndex={0}
-        slideCount={1}
-      />
+      <FeaturedWorkCard work={work} variant="card" />
+      <FeaturedWorkCard work={work} variant="list" />
       <RelatedWorkCard work={work} />
     </section>
   </main>

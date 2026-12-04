@@ -1,0 +1,429 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { Icon } from "astro-icon/components";
+
+import type { breakpoint } from "../../styles/breakpoints";
+import type { WorkEntry } from "./work-card";
+
+interface Props extends HTMLAttributes<"div"> {
+  works: WorkEntry[];
+  // この幅に達するまでカルーセルとして表示し、達したらページ側のレイアウトに任せる
+  carouselBelow: keyof typeof breakpoint;
+}
+
+const { works, carouselBelow, class: className, ...rest } = Astro.props;
+const slideLabels = works.map(({ data }) => data.title);
+---
+
+<div
+  class="featured-work-carousel"
+  data-featured-work-carousel
+  data-carousel-below={carouselBelow}
+  data-slide-labels={JSON.stringify(slideLabels)}
+>
+  <div class="carousel-frame">
+    <div class="carousel-viewport" data-featured-work-carousel-viewport>
+      <div
+        class:list={["carousel-track", className]}
+        data-featured-work-carousel-track
+        {...rest}
+      >
+        <slot />
+      </div>
+    </div>
+
+    <div class="carousel-controls">
+      <button
+        type="button"
+        class="carousel-control"
+        aria-label="前の注目作品を表示"
+        data-featured-work-carousel-previous
+      >
+        <Icon name="hugeicons:arrow-left-01" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="carousel-control"
+        aria-label="次の注目作品を表示"
+        data-featured-work-carousel-next
+      >
+        <Icon name="hugeicons:arrow-right-01" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+
+  <div
+    class="carousel-indicators"
+    role="group"
+    aria-label="表示する注目作品を選択"
+  >
+    {
+      slideLabels.map((label, index) => (
+        <button
+          type="button"
+          class="carousel-indicator"
+          aria-label={label}
+          aria-disabled={index === 0 ? "true" : undefined}
+          data-featured-work-carousel-indicator
+        />
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  import EmblaCarousel from "embla-carousel";
+
+  import { breakpoint } from "../../styles/breakpoints";
+
+  const isBreakpointKey = (value: string): value is keyof typeof breakpoint =>
+    Object.hasOwn(breakpoint, value);
+
+  const setAttributes = (
+    element: HTMLElement,
+    attributes: Record<string, string>,
+    enabled: boolean,
+  ) => {
+    for (const [name, value] of Object.entries(attributes)) {
+      if (enabled) element.setAttribute(name, value);
+      else element.removeAttribute(name);
+    }
+  };
+
+  document
+    .querySelectorAll<HTMLElement>("[data-featured-work-carousel]")
+    .forEach((carousel) => {
+      const viewport = carousel.querySelector<HTMLElement>(
+        "[data-featured-work-carousel-viewport]",
+      );
+      const track = carousel.querySelector<HTMLElement>(
+        "[data-featured-work-carousel-track]",
+      );
+      const previousButton = carousel.querySelector<HTMLButtonElement>(
+        "[data-featured-work-carousel-previous]",
+      );
+      const nextButton = carousel.querySelector<HTMLButtonElement>(
+        "[data-featured-work-carousel-next]",
+      );
+      const indicators = Array.from(
+        carousel.querySelectorAll<HTMLButtonElement>(
+          "[data-featured-work-carousel-indicator]",
+        ),
+      );
+      const below = carousel.dataset.carouselBelow ?? "";
+      if (
+        !viewport ||
+        !track ||
+        !previousButton ||
+        !nextButton ||
+        !isBreakpointKey(below)
+      ) {
+        return;
+      }
+
+      // ゴーストなどスライドでない要素も slot に入るので、目印の属性で探す
+      const slides = Array.from(
+        track.querySelectorAll<HTMLElement>(
+          ":scope > [data-featured-work-slide]",
+        ),
+      );
+      const labels: unknown = JSON.parse(carousel.dataset.slideLabels ?? "[]");
+      const slideLabels = Array.isArray(labels) ? labels.map(String) : [];
+      const wideQuery = window.matchMedia(breakpoint[below]);
+
+      const embla = EmblaCarousel(viewport, {
+        align: "start",
+        loop: true,
+        slides,
+        duration: 25,
+        breakpoints: {
+          [breakpoint[below]]: { active: false },
+          "(prefers-reduced-motion: reduce)": { duration: 0 },
+        },
+      });
+
+      const isCarousel = () => !wideQuery.matches;
+
+      const updateSlides = () => {
+        if (!isCarousel()) return;
+
+        const selectedIndex = embla.selectedScrollSnap();
+        // 監視の初回の通知より前は空なので、選ばれているスライドだけは操作できるようにする
+        const inView = new Set(embla.slidesInView());
+        if (inView.size === 0) inView.add(selectedIndex);
+
+        slides.forEach((slide, index) => {
+          slide.inert = !inView.has(index);
+        });
+        indicators.forEach((indicator, index) => {
+          if (index === selectedIndex) {
+            indicator.setAttribute("aria-disabled", "true");
+          } else {
+            indicator.removeAttribute("aria-disabled");
+          }
+        });
+      };
+
+      // カルーセルとしての意味付けは、カルーセルの幅のときだけ付ける
+      const applyMode = () => {
+        const active = isCarousel();
+        carousel.toggleAttribute("data-carousel-active", active);
+        setAttributes(
+          carousel,
+          {
+            role: "group",
+            "aria-roledescription": "カルーセル",
+            "aria-label": "注目作品",
+          },
+          active,
+        );
+        setAttributes(track, { "aria-live": "polite" }, active);
+        slides.forEach((slide, index) => {
+          setAttributes(
+            slide,
+            {
+              role: "group",
+              "aria-roledescription": "スライド",
+              "aria-label": slideLabels[index] ?? "",
+            },
+            active,
+          );
+          if (!active) slide.inert = false;
+        });
+        updateSlides();
+      };
+
+      let controlsTimeout: number | undefined;
+      const showControlsTemporarily = () => {
+        carousel.dataset.controlsVisible = "true";
+        window.clearTimeout(controlsTimeout);
+        controlsTimeout = window.setTimeout(() => {
+          delete carousel.dataset.controlsVisible;
+        }, 1200);
+      };
+
+      previousButton.addEventListener("click", () => {
+        embla.scrollPrev();
+        showControlsTemporarily();
+      });
+      nextButton.addEventListener("click", () => {
+        embla.scrollNext();
+        showControlsTemporarily();
+      });
+      viewport.addEventListener("pointerdown", (event) => {
+        if (event.pointerType !== "mouse") showControlsTemporarily();
+      });
+      indicators.forEach((indicator, index) => {
+        indicator.addEventListener("click", () => embla.scrollTo(index));
+      });
+
+      embla
+        .on("select", updateSlides)
+        .on("slidesInView", updateSlides)
+        .on("reInit", updateSlides);
+      wideQuery.addEventListener("change", applyMode);
+
+      carousel.dataset.carouselReady = "true";
+      applyMode();
+    });
+</script>
+
+<style>
+  .carousel-frame {
+    position: relative;
+  }
+
+  .carousel-viewport {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: inline mandatory;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .featured-work-carousel[data-carousel-ready] .carousel-viewport {
+    scroll-snap-type: none;
+  }
+
+  .featured-work-carousel[data-carousel-active] .carousel-viewport {
+    overflow: hidden;
+  }
+
+  .featured-work-carousel[data-carousel-ready]:not([data-carousel-active])
+    .carousel-viewport {
+    overflow: visible;
+  }
+
+  /* ページ側のレイアウト（広い幅のグリッドなど）が上書きできるよう、詳細度を低くしておく */
+  :where(.carousel-track) {
+    display: flex;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  :where(
+    .featured-work-carousel[data-carousel-ready]:not([data-carousel-active])
+      .carousel-track
+  ) {
+    touch-action: auto;
+  }
+
+  /* スライドは slot から来るので、この部品のスコープが付かない。
+     リセットの CSS には勝ち、ページ側の指定には負けるよう、詳細度を属性 1 つ分にしておく */
+  :global(
+    :where([data-featured-work-carousel-track]) > [data-featured-work-slide]
+  ) {
+    flex: 0 0 100%;
+    min-width: 0;
+    margin-right: 16px;
+    scroll-snap-align: start;
+  }
+
+  :global(
+    :where(
+        [data-carousel-ready]:not([data-carousel-active])
+          [data-featured-work-carousel-track]
+      )
+      > [data-featured-work-slide]
+  ) {
+    margin-right: 0;
+  }
+
+  .featured-work-carousel:not([data-carousel-active])
+    :is(.carousel-controls, .carousel-indicators) {
+    display: none;
+  }
+
+  /* 前後ボタンの見た目と出し方は、作品詳細のギャラリー（WorkGallery）と揃えている */
+  .carousel-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    visibility: hidden;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity 0.2s ease-out,
+      visibility 0.2s;
+  }
+
+  .carousel-frame:has(:focus-visible) .carousel-controls,
+  .featured-work-carousel[data-controls-visible="true"] .carousel-controls {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .carousel-frame:hover .carousel-controls {
+      visibility: visible;
+      opacity: 1;
+    }
+  }
+
+  .carousel-control {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: #fff;
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgb(0 0 0 / 48%);
+    border: 1px solid rgb(255 255 255 / 32%);
+    border-radius: 50%;
+    backdrop-filter: blur(4px);
+    transition:
+      background-color 0.2s ease-out,
+      opacity 0.2s ease-out,
+      transform 0.2s ease-out;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    &:hover {
+      background: rgb(0 0 0 / 68%);
+    }
+
+    &:active {
+      transform: scale(0.94);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+  }
+
+  .carousel-indicators {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  /* 当たり判定は 24px にし、点は中に小さく描く */
+  .carousel-indicator {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+
+    &::before {
+      display: block;
+      width: 8px;
+      height: 8px;
+      content: "";
+      background: var(--color-dessert-dark-3);
+      border-radius: 999px;
+      transition:
+        background-color 0.2s ease-out,
+        transform 0.2s ease-out;
+    }
+
+    &[aria-disabled="true"] {
+      cursor: default;
+    }
+
+    &[aria-disabled="true"]::before {
+      background: var(--color-empress-dark-2);
+      transform: scale(1.25);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-empress-dark-2);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (--breakpoint-sm) {
+    .carousel-controls {
+      padding-inline: 16px;
+    }
+
+    .carousel-control {
+      width: 48px;
+      height: 48px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carousel-controls,
+    .carousel-control,
+    .carousel-indicator::before {
+      transition: none;
+    }
+  }
+</style>
