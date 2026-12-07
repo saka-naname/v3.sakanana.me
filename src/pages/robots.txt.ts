@@ -2,28 +2,34 @@ import type { APIRoute } from "astro";
 
 const getRobotsTxt = (
   sitemapUrl: URL,
-) => `# Search indexing and user-initiated retrieval are permitted.
+) => `# Search indexing and user-initiated fetching are permitted.
 # Crawling for AI/ML training, dataset creation, or bulk content
 # aggregation is not permitted.
 
+# ALLOW:
+#   - Search engine indexing
+#   - AI search indexing
+#   - User-initiated on-demand fetching by AI assistants
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no, use=reference
 Allow: /
 
-# AI/ML training / dataset / bulk content aggregation
-User-agent: GPTBot
-User-agent: ClaudeBot
-User-agent: Google-Extended
-User-Agent: meta-externalagent
+# DISALLOW:
+#   - AI/ML training / dataset / bulk content aggregation
+User-agent: Amazonbot
+User-agent: Applebot-Extended
+User-agent: Bytespider
 User-agent: CCBot
+User-agent: ClaudeBot
 User-agent: Diffbot
+User-agent: Google-CloudVertexBot
+User-agent: Google-Extended
+User-agent: GPTBot
+User-agent: Meta-ExternalAgent
+User-agent: Novellum
+User-agent: PetalBot
+User-agent: Reflectionbot
 Disallow: /
-
-# User-initiated search / retrieval
-User-agent: OAI-SearchBot
-User-agent: ChatGPT-User
-User-agent: Claude-SearchBot
-User-agent: Claude-User
-Allow: /
 
 Sitemap: ${sitemapUrl.href}
 `;
