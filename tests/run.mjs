@@ -21,6 +21,10 @@ const fixtures = [
     "tests/fixtures/image-warning.astro.txt",
     "src/pages/image-warning-test.astro",
   ],
+  [
+    "tests/fixtures/featured-work-carousel.astro.txt",
+    "src/pages/featured-work-carousel-test.astro",
+  ],
 ];
 // src/content/test/notes/ の下のディレクトリ。TEST_NOTES で選んだものだけを読み込む
 const validNotes = "valid";
