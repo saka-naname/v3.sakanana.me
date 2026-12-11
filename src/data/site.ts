@@ -24,3 +24,13 @@ export const socialLinks = [
     icon: "hugeicons:new-twitter",
   },
 ] as const;
+
+// 連絡先メールは socialLinks に含めない。
+const contactEmailAddress = "contact@sakanana.me";
+
+export const contactEmail = {
+  address: contactEmailAddress,
+  accessibleLabel: "メールで連絡する",
+  href: `mailto:${contactEmailAddress}`,
+  icon: "hugeicons:mail-01",
+} as const;

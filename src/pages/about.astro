@@ -5,7 +5,7 @@ import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 
 import avatarImage from "../assets/img/avatar.webp";
-import { socialLinks } from "../data/site";
+import { contactEmail, socialLinks } from "../data/site";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -39,6 +39,14 @@ import Layout from "../layouts/Layout.astro";
                   </li>
                 ))
               }
+              <li>
+                <a
+                  href={contactEmail.href}
+                  aria-label={contactEmail.accessibleLabel}
+                >
+                  <Icon name={contactEmail.icon} aria-hidden="true" />
+                </a>
+              </li>
             </ul>
           </div>
         </section>
