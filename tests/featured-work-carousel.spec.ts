@@ -84,9 +84,11 @@ test("前後ボタンで移動し、端からはループする", async ({ page 
   // 前後ボタンはふだん隠れていて、カルーセル内にキーボードのフォーカスがあると出る
   await expect(previous).toBeHidden();
   await section.getByRole("link").first().focus();
+  // visibility の transition のため、フォーカスが入った直後のフレームではまだ hidden で、
+  // その間に Tab を押すとボタンが飛ばされる。出たのを確かめてから Tab を押す
+  await expect(previous).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(previous).toBeFocused();
-  await expect(previous).toBeVisible();
 
   await page.keyboard.press("Enter");
   await expectSelected(indicators, slides, 2);
