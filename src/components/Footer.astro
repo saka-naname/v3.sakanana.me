@@ -3,7 +3,7 @@ import "../styles/globals.css";
 
 import { Icon } from "astro-icon/components";
 
-import { siteNavigation, socialLinks } from "../data/site";
+import { contactEmail, siteNavigation, socialLinks } from "../data/site";
 
 const pathname = Astro.url.pathname;
 const currentYear = new Date().getFullYear();
@@ -47,7 +47,14 @@ const isCurrentPage = (href: string) => pathname.startsWith(href);
         }
       </ul>
 
-      <small>&copy; {currentYear} saka-naname</small>
+      <div class="credits">
+        <address>
+          <a class="contact-email" href={contactEmail.href}>
+            {contactEmail.address}
+          </a>
+        </address>
+        <small>&copy; {currentYear} saka-naname</small>
+      </div>
     </div>
   </div>
 </footer>
@@ -150,7 +157,9 @@ const isCurrentPage = (href: string) => pathname.startsWith(href);
   }
 
   .social-links a {
-    display: inline-flex;
+    /* inline-flex だと先頭のアイコンの下端がベースラインになり、
+       デスクトップでクレジットと文字のベースラインが揃わない */
+    display: flex;
     gap: 0.45em;
     align-items: center;
     font-size: 0.9rem;
@@ -166,13 +175,47 @@ const isCurrentPage = (href: string) => pathname.startsWith(href);
     }
   }
 
+  .credits {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .contact-email,
   small {
     font-family: var(--font-ibm-plex-sans);
     font-size: 0.8rem;
     color: var(--color-dessert-dark-2);
   }
 
-  :is(.logo, .navigation a, .social-links a):focus-visible {
+  .contact-email {
+    position: relative;
+    text-decoration: none;
+
+    &::after {
+      position: absolute;
+      right: 0;
+      bottom: -0.1em;
+      left: 0;
+      height: 1px;
+      content: "";
+      background-color: currentcolor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    &:is(:hover, :focus-visible) {
+      color: var(--color-dessert-base);
+
+      &::after {
+        transform: scaleX(1);
+      }
+    }
+  }
+
+  :is(.logo, .navigation a, .social-links a, .contact-email):focus-visible {
     outline: 2px solid var(--color-dessert-base);
     outline-offset: 4px;
   }
@@ -195,8 +238,12 @@ const isCurrentPage = (href: string) => pathname.startsWith(href);
 
     .secondary-row {
       gap: 32px;
-      align-items: center;
+      align-items: last baseline;
       margin-top: 64px;
+    }
+
+    .credits {
+      align-items: flex-end;
     }
 
     .navigation {
@@ -232,7 +279,8 @@ const isCurrentPage = (href: string) => pathname.startsWith(href);
     }
 
     .navigation a::after,
-    .social-links a::after {
+    .social-links a::after,
+    .contact-email::after {
       transition-duration: 0.01ms;
     }
   }

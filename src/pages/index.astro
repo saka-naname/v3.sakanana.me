@@ -12,7 +12,7 @@ import NoteListItem from "../components/notes/NoteListItem.astro";
 import { getFeaturedWorks } from "../components/works/featured-works";
 import FeaturedWorkCarousel from "../components/works/FeaturedWorkCarousel.astro";
 import HomeWorkCard from "../components/works/HomeWorkCard.astro";
-import { socialLinks } from "../data/site";
+import { contactEmail, socialLinks } from "../data/site";
 import Layout from "../layouts/Layout.astro";
 import { isPublicContentEntry } from "../utils/content";
 
@@ -71,6 +71,14 @@ const latestNotes = (await getCollection("note", isPublicContentEntry))
                     </li>
                   ))
                 }
+                <li>
+                  <a
+                    href={contactEmail.href}
+                    aria-label={contactEmail.accessibleLabel}
+                  >
+                    <Icon name={contactEmail.icon} aria-hidden="true" />
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
