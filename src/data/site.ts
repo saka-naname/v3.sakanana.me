@@ -25,8 +25,7 @@ export const socialLinks = [
   },
 ] as const;
 
-// 連絡先メールは SNS ではないため socialLinks に含めない。
-// プロフィールを紹介する場所でだけソーシャルリンクの最後に添え、フッターではクレジットの近くに出す
+// 連絡先メールは socialLinks に含めない。
 const contactEmailAddress = "contact@sakanana.me";
 
 export const contactEmail = {
